@@ -408,7 +408,7 @@ export async function createGlobe({ canvas, labelLayer, origin, trips, surprise 
   }
 
   function updateCamera(dt) {
-    const k = 1 - Math.exp(-dt * 2.4);
+    const k = 1 - Math.exp(-dt * 3.4);
     cam.dir.lerp(tgt.dir, k).normalize();
     for (const p of ['dist', 'tilt', 'look', 'off']) cam[p] += (tgt[p] - cam[p]) * k;
     const d = cam.dir;
@@ -469,8 +469,9 @@ export async function createGlobe({ canvas, labelLayer, origin, trips, surprise 
     S.mode = 'flight';
     S.route = r;
     S.veh = r.byCar ? car : plane;
-    S.t0 = performance.now() + 650;
-    S.dur = 2600 + r.ang * 3200;
+    // Vuelos rápidos; el de la sorpresa algo más lento para darle emoción
+    S.t0 = performance.now() + 300;
+    S.dur = (1300 + r.ang * 1500) * (isSurprise ? 1.5 : 1);
     S.landed = false;
     S.onLand = onLand;
     S.refit = () => {

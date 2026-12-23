@@ -222,7 +222,7 @@ trips.forEach((t, i) => {
     : `✈️ ${esc(from.codigo)} → ${esc(t.codigo)} · ~${fmtH(t.hours)} de vuelo`;
   const s = {
     theme: 'night', cls: 'trip', style: `--ac:${t.color || '#ff6fb1'}`,
-    dur: 650 + 2600 + ang * 3200 + 900, manualReady: true,
+    dur: 300 + 1300 + ang * 1500 + 500, manualReady: true,
     html: `
       <div class="kicker rv" style="--d:.1s">${kick}</div>
       <div class="route rv mt12" style="--d:.2s"><span>${esc(from.codigo)}</span><span class="line">${t.car ? CAR : PLANE}</span><span class="q">???</span></div>
@@ -246,7 +246,7 @@ trips.forEach((t, i) => {
         $('.q', el).textContent = t.codigo;
         countUp($('[data-km]', el), t.km, 1200, 500);
         vibrate([14, 50, 14]);
-        setTimeout(() => setReady(tk), 1000);
+        setTimeout(() => setReady(tk), 500);
       };
       setTimeout(() => { if (!globe) s._land(); }, 1600);
     },
@@ -379,7 +379,7 @@ add(scratchSlide);
   const sH = flightHours(sKm);
   const s = {
     theme: 'night', cls: 'trip', style: `--ac:${S.color || '#ffd84d'}`,
-    dur: 650 + 2600 + (sKm / 6371) * 3200 + 900, manualReady: true,
+    dur: 300 + (1300 + (sKm / 6371) * 1500) * 1.5 + 900, manualReady: true,
     html: `
       <div class="kicker rv" style="--d:.1s">Próxima parada</div>
       <div class="route rv mt12" style="--d:.2s"><span>${esc(sFrom.codigo)}</span><span class="line">${PLANE}</span><span class="q">???</span></div>
@@ -420,7 +420,7 @@ add(scratchSlide);
         $('.q', el).textContent = S.codigo;
         vibrate([20, 60, 20, 60, 20]);
         confetti();
-        setTimeout(() => setReady(tk), 1200);
+        setTimeout(() => setReady(tk), 900);
       };
       setTimeout(() => { if (!globe) s._land(); }, 1600);
     },
