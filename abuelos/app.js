@@ -25,7 +25,7 @@
 
   const $ = (s) => document.querySelector(s);
   const view = $('#view'), world = $('#world'), heartsEl = $('#hearts'), tree = $('#tree');
-  const modal = $('#modal'), mFrame = $('#mFrame');
+  const modal = $('#modal'), mFrame = $('#mFrame'), mHint = $('#mHint');
 
   if (CFG.familia) {
     document.title = CFG.familia;
@@ -292,13 +292,13 @@
     return /^[\w-]{11}$/.test(v) ? v : '';
   }
 
-  // el vídeo lo más grande posible: todo menos el botón de cerrar
-  function frameSize() {
-    const pad = 10, closeH = 62 + 12;
-    const maxW = Math.min(window.innerWidth - pad * 2, 560);
+  // lo más grande posible: todo menos el botón de cerrar. ratio = ancho / alto
+  function frameSize(ratio = 9 / 16) {
+    const pad = 10, closeH = 62 + 12 + (mHint.hidden ? 0 : 40);
+    const maxW = Math.min(window.innerWidth - pad * 2, ratio > 1 ? 1400 : 560);
     const maxH = window.innerHeight - closeH - pad * 2 - safeInsets();
-    let h = Math.max(220, maxH), w = h * 9 / 16;
-    if (w > maxW) { w = maxW; h = w * 16 / 9; }
+    let h = Math.max(200, maxH), w = h * ratio;
+    if (w > maxW) { w = maxW; h = w / ratio; }
     mFrame.style.setProperty('--vw', Math.floor(w) + 'px');
     mFrame.style.setProperty('--vh', Math.floor(h) + 'px');
   }
@@ -307,6 +307,66 @@
     return (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) - 20;
   }
 
+  /* ---------- foto ampliable con dos dedos ---------- */
+  const fotos = {};
+  function cargarFoto(src) {
+    if (!fotos[src]) { const im = new Image(); im.decoding = 'async'; im.src = src; fotos[src] = im; }
+    return fotos[src];
+  }
+  const pz = { s: 1, x: 0, y: 0, pts: new Map(), last: null, tap: 0, img: null };
+  function pzApply(animate) {
+    if (!pz.img) return;
+    const W = mFrame.clientWidth, H = mFrame.clientHeight;
+    pz.s = Math.min(5, Math.max(1, pz.s));
+    pz.x = Math.min(0, Math.max(W - W * pz.s, pz.x));
+    pz.y = Math.min(0, Math.max(H - H * pz.s, pz.y));
+    pz.img.style.transition = animate ? 'transform .3s ease' : 'none';
+    pz.img.style.transform = `translate(${pz.x}px, ${pz.y}px) scale(${pz.s})`;
+  }
+  function pzZoom(f, cx, cy, animate) {
+    const r = mFrame.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
+    const s = Math.min(5, Math.max(1, pz.s * f)), k = s / pz.s;
+    pz.x = px - (px - pz.x) * k; pz.y = py - (py - pz.y) * k; pz.s = s;
+    pzApply(animate);
+  }
+  mFrame.addEventListener('pointerdown', (e) => {
+    if (!pz.img) return;
+    try { mFrame.setPointerCapture(e.pointerId); } catch (_) {}
+    pz.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pz.last = null;
+  });
+  mFrame.addEventListener('pointermove', (e) => {
+    const p = pz.pts.get(e.pointerId);
+    if (!p || !pz.img) return;
+    const px = p.x, py = p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pz.pts.size === 1) {
+      pz.x += p.x - px; pz.y += p.y - py; pzApply(false);
+    } else if (pz.pts.size === 2) {
+      const [a, b] = [...pz.pts.values()];
+      const d = Math.hypot(b.x - a.x, b.y - a.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (pz.last) {
+        pz.x += mx - pz.last.mx; pz.y += my - pz.last.my;
+        pzZoom(d / pz.last.d, mx, my, false);
+      }
+      pz.last = { d, mx, my };
+    }
+  });
+  const pzEnd = (e) => {
+    if (!pz.pts.has(e.pointerId)) return;
+    pz.pts.delete(e.pointerId);
+    pz.last = null;
+    if (pz.pts.size === 0 && e.type === 'pointerup') {
+      // doble toque: acercar / volver
+      const now = performance.now();
+      if (now - pz.tap < 320) { pz.tap = 0; if (pz.s > 1.05) { pz.s = 1; pzApply(true); } else pzZoom(2.5, e.clientX, e.clientY, true); }
+      else pz.tap = now;
+    }
+  };
+  mFrame.addEventListener('pointerup', pzEnd);
+  mFrame.addEventListener('pointercancel', pzEnd);
+  mFrame.addEventListener('wheel', (e) => { if (!pz.img) return; e.preventDefault(); pzZoom(Math.exp(-e.deltaY * 0.003), e.clientX, e.clientY, false); }, { passive: false });
+
   let open = null;
   function openHeart(h) {
     if (open) return;
@@ -314,19 +374,50 @@
     h.glow.classList.remove('go'); void h.glow.offsetWidth; h.glow.classList.add('go');
     if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
 
-    const id = youtubeId(h.persona.video) || youtubeId(CFG.videoPorDefecto);
+    const p = h.persona, id = youtubeId(p.video);
     open = h;
-    modal.setAttribute('aria-label', 'Vídeo de ' + h.persona.nombre);
-    frameSize();
-    const f = document.createElement('iframe');
-    f.src = `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
-    f.title = 'Vídeo de ' + h.persona.nombre;
-    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
-    mFrame.replaceChildren(f);
+    pz.img = null;
+    mFrame.className = 'm-frame';
+    mHint.hidden = !p.foto;
+
+    if (p.foto) {
+      modal.setAttribute('aria-label', 'Foto de ' + p.nombre);
+      const im = cargarFoto(p.foto);
+      const img = document.createElement('img');
+      img.src = p.foto;
+      img.alt = 'Foto de ' + p.nombre;
+      img.draggable = false;
+      mFrame.classList.add('photo');
+      mFrame.replaceChildren(img);
+      const ajustar = () => { frameSize(im.naturalWidth / im.naturalHeight || 1.5); pz.s = 1; pz.x = 0; pz.y = 0; pzApply(false); };
+      pz.img = img;
+      frameSize(im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1.5);
+      if (!im.complete) im.addEventListener('load', ajustar, { once: true });
+      ajustar();
+    } else if (id) {
+      modal.setAttribute('aria-label', 'Vídeo de ' + p.nombre);
+      frameSize();
+      const f = document.createElement('iframe');
+      f.src = `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
+      f.title = 'Vídeo de ' + p.nombre;
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      mFrame.replaceChildren(f);
+    } else {
+      modal.setAttribute('aria-label', p.nombre);
+      frameSize();
+      mFrame.classList.add('soon');
+      const d = document.createElement('div');
+      d.className = 'soon-msg';
+      d.innerHTML = '<span class="soon-heart"></span><p>Muy pronto habrá aquí un vídeo de <b></b></p>';
+      d.querySelector('b').textContent = p.nombre;
+      mFrame.replaceChildren(d);
+    }
+
     setTimeout(() => {
       modal.hidden = false;
       modal.classList.remove('closing');
+      if (pz.img) { const im = cargarFoto(p.foto); frameSize(im.naturalWidth / im.naturalHeight || 1.5); pzApply(false); }
     }, 160);
     history.pushState({ video: h.id }, '');
   }
@@ -338,6 +429,7 @@
     setTimeout(() => {
       modal.hidden = true;
       modal.classList.remove('closing');
+      pz.img = null;
       mFrame.replaceChildren(); // para el vídeo
     }, 220);
   }
@@ -351,7 +443,11 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) $('#mClose').click(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) $('#mClose').click(); });
   window.addEventListener('popstate', closeModal);
-  window.addEventListener('resize', () => { if (open) frameSize(); });
+  window.addEventListener('resize', () => {
+    if (!open) return;
+    if (pz.img) { const im = cargarFoto(open.persona.foto); frameSize(im.naturalWidth / im.naturalHeight || 1.5); pzApply(false); }
+    else frameSize();
+  });
 
   /* ---------- brillos que invitan a tocar ---------- */
   let glowI = 0;
@@ -383,5 +479,6 @@
   const big = new Image();
   big.decoding = 'async';
   big.src = 'img/arbol.webp';
-  (big.decode ? big.decode() : new Promise((r) => (big.onload = r))).then(() => { tree.src = big.src; }).catch(() => {});
+  (big.decode ? big.decode() : new Promise((r) => (big.onload = r))).then(() => { tree.src = big.src; }).catch(() => {})
+    .finally(() => { for (const p of Object.values(CFG.personas)) if (p.foto) cargarFoto(p.foto); });
 })();
