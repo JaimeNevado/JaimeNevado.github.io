@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Familia Farfán Vega</title>
+  <meta name="theme-color" content="#f6eee2">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="img/arbol-peq.webp">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="view" aria-label="Árbol de la familia">
+    <div id="world">
+      <svg class="base base-back" viewBox="0 0 1000 940" aria-hidden="true">
+        <defs>
+          <radialGradient id="gTop" cx="50%" cy="30%" r="70%">
+            <stop offset="0" stop-color="#8d6142"/>
+            <stop offset="1" stop-color="#6c472d"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="479" cy="823" rx="276" ry="15" fill="url(#gTop)"/>
+      </svg>
+
+      <img id="tree" src="img/arbol-peq.webp" alt="" draggable="false">
+
+      <svg class="base base-front" viewBox="0 0 1000 940" aria-hidden="true">
+        <defs>
+          <linearGradient id="gTier1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7a5134"/>
+            <stop offset="1" stop-color="#583922"/>
+          </linearGradient>
+          <linearGradient id="gTier2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7c5333"/>
+            <stop offset="1" stop-color="#4f321e"/>
+          </linearGradient>
+          <linearGradient id="gFace" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7f583a"/>
+            <stop offset="1" stop-color="#946847"/>
+          </linearGradient>
+          <filter id="fShadow" x="-20%" y="-80%" width="140%" height="260%">
+            <feGaussianBlur stdDeviation="9"/>
+          </filter>
+          <filter id="fSoft" x="-20%" y="-200%" width="140%" height="500%">
+            <feGaussianBlur stdDeviation="3"/>
+          </filter>
+        </defs>
+        <ellipse cx="479" cy="906" rx="352" ry="15" fill="#3b2213" opacity=".32" filter="url(#fShadow)"/>
+        <!-- piso de abajo -->
+        <ellipse cx="479" cy="845" rx="338" ry="17" fill="#946646"/>
+        <path d="M141 845 a338 17 0 0 0 676 0 v42 q0 13 -22 15 h-632 q-22 -2 -22 -15z" fill="url(#gTier2)"/>
+        <path d="M141 845 a338 17 0 0 0 676 0" fill="none" stroke="#a87a57" stroke-width="2" opacity=".7"/>
+        <!-- piso de arriba: mitad delantera de la cara + canto -->
+        <path d="M203 823 a276 15 0 0 0 552 0 v18 a276 15 0 0 1 -552 0z" fill="url(#gTier1)"/>
+        <path d="M203 823 a276 15 0 0 0 552 0z" fill="url(#gFace)"/>
+        <path d="M203 823 a276 15 0 0 0 552 0" fill="none" stroke="#a87a57" stroke-width="1.6" opacity=".8"/>
+        <ellipse cx="479" cy="826" rx="96" ry="4" fill="#2a160a" opacity=".35" filter="url(#fSoft)"/>
+        <!-- placa -->
+        <rect x="294" y="864" width="370" height="34" rx="4" fill="#fbf7f0"/>
+        <rect x="294" y="864" width="370" height="34" rx="4" fill="none" stroke="#000" stroke-opacity=".12"/>
+        <text id="plaque" x="479" y="889" text-anchor="middle">Familia Farfán Vega</text>
+      </svg>
+
+      <div id="hearts"></div>
+    </div>
+  </main>
+
+  <header id="top">
+    <p class="sub">Toca un corazón para ver su vídeo</p>
+  </header>
+
+  <nav id="controls" aria-label="Zoom">
+    <button id="zoomOut" class="ctl" aria-label="Alejar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="zoomFit" class="ctl wide">Ver todo</button>
+    <button id="zoomIn" class="ctl" aria-label="Acercar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </nav>
+
+  <section id="modal" hidden aria-modal="true" role="dialog" aria-label="Vídeo">
+    <div class="m-card">
+      <div class="m-frame" id="mFrame"></div>
+      <p class="m-hint" id="mHint" hidden>Toca dos veces para acercar</p>
+      <button class="m-close" id="mClose">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        Cerrar
+      </button>
+    </div>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
