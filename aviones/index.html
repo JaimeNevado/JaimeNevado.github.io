@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0c">
+<title>Vuelos</title>
+<script>/* funciona igual en /aviones que en /aviones/ */ (function () { var p = location.pathname; if (!/\/$|\.html?$/.test(p)) { var b = document.createElement('base'); b.href = p + '/'; document.head.appendChild(b); } })();</script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<input type="file" id="archivo" accept=".txt,.TXT,.bbl,.bfl,text/plain" multiple hidden>
+
+<main id="portada">
+  <div class="centro">
+    <h1>Vuelos</h1>
+    <p class="intro">Sube el archivo LOG…TXT de la tarjeta microSD y revisa el vuelo en 3D, con todos sus datos.</p>
+    <button class="grande" data-subir>Subir vuelo</button>
+    <p class="nota">También puedes arrastrarlo hasta aquí. El archivo se procesa en tu navegador y no se envía a ningún servidor.</p>
+    <p id="aviso" role="alert" hidden></p>
+    <section id="lista"></section>
+  </div>
+</main>
+
+<div id="control" hidden>
+  <header>
+    <button id="volver" title="Ver todos los vuelos">Vuelos</button>
+    <div class="titulo"><input id="nombre" aria-label="Nombre del vuelo" spellcheck="false"><span id="fecha"></span></div>
+    <span id="radio"></span><span id="modo" class="modo"></span>
+    <button id="personalizar" aria-expanded="false" aria-controls="ajustes">Personalizar</button>
+    <button data-subir>Subir vuelo</button>
+  </header>
+  <aside id="izq" class="col" aria-label="Paneles de la izquierda"></aside>
+  <div id="vista">
+    <canvas id="gl"></canvas>
+    <div class="camaras seg" id="camaras" role="group" aria-label="Cámara"><button data-c="seguir">Seguir</button><button data-c="libre">Libre</button><button data-c="cenital">Cenital</button><button data-c="suelo">Desde el suelo</button><button data-c="abordo">A bordo</button></div>
+    <div id="pista"></div>
+  </div>
+  <aside id="der" class="col" aria-label="Paneles de la derecha"></aside>
+  <footer>
+    <div class="mandos">
+      <button id="play">Reproducir</button><button id="atras">−5 s</button><button id="alante">+5 s</button>
+      <span class="hora"><b id="ahora"></b> <span id="total"></span></span>
+      <span class="hueco"></span>
+      <label>Ir a <select id="eventos"></select></label>
+      <div class="seg" id="ritmo" role="group" aria-label="Velocidad de reproducción"></div>
+    </div>
+    <div class="tiempo"><span class="etq">Modo</span><div class="barra"><canvas id="banda"></canvas><input id="cursor" type="range" min="0" step="0.02" value="0" aria-label="Momento del vuelo"></div>
+      <div id="etiquetas"></div><canvas id="graficas"></canvas></div>
+  </footer>
+  <div id="ajustes" hidden></div>
+</div>
+<div id="espera" hidden><div><p id="esperaTxt"></p><progress id="progreso" max="1"></progress></div></div>
+<div id="soltar" hidden>Suelta aquí el archivo del vuelo</div>
+<noscript>Esta página necesita JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
