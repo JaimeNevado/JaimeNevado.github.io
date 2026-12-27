@@ -10,7 +10,7 @@ const VISTAS = {
   Analizar: { izq: ['datos'], der: ['bateria', 'flaps', 'resumen'], graf: ['alt', 'vel', 'aire', 'cabeceo', 'alabeo', 'gasP', 'flapP'] },
   'Solo mapa': { izq: [], der: [], graf: [] }
 };
-const BASE = { ...structuredClone(VISTAS.Completa), estela: 'auto', color: 'liso', cortina: false, flapMax: 40, flapMedido: false, capacidad: 2000, celdas: 3, camara: 'seguir' };
+const BASE = { ...structuredClone(VISTAS.Completa), estela: 'auto', color: 'liso', cortina: false, relieve: true, nubes: true, ampliar: true, flapMax: 40, flapMedido: false, capacidad: 2000, celdas: 3, camara: 'seguir' };
 let aj = structuredClone(BASE);
 try { const g = JSON.parse(localStorage.getItem('aviones-vista')); if (g) { for (const k in BASE) if (typeof g[k] === typeof BASE[k]) aj[k] = g[k]; for (const k of ['izq', 'der']) aj[k] = aj[k].filter((x, i, a) => PANELES[x] && a.indexOf(x) === i); aj.der = aj.der.filter(x => !aj.izq.includes(x)); aj.graf = aj.graf.filter(x => GRAFICAS[x]); } } catch {}
 const recordar = () => { try { localStorage.setItem('aviones-vista', JSON.stringify(aj)); } catch {} };
@@ -63,7 +63,7 @@ function dibujaBanda() {
 }
 function cursor(g, x, h, asa) { g.fillStyle = '#000'; g.fillRect(x - 2, 0, 4, h); g.fillStyle = '#ff9e1f'; g.fillRect(x - 1, 0, 2, h); if (asa) { g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.roundRect(x - 4, 1, 8, h - 2, 4); g.stroke(); g.fill(); } }
 function dibujaGraficas(s) {
-  const c = $('graficas'); if (!aj.graf.length) return; const [g, w, h] = lienzo(c), X = v => M + v / F.dur * (w - 2 * M), clave = [w, h, devicePixelRatio, aj.graf].join();
+  const c = $('graficas'); if (!aj.graf.length || !c.clientWidth) return; const [g, w, h] = lienzo(c), X = v => M + v / F.dur * (w - 2 * M), clave = [w, h, devicePixelRatio, aj.graf].join();
   if (!fondo || fondo.F !== F || fondo.clave !== clave) {
     fondo = document.createElement('canvas'); fondo.width = c.width; fondo.height = c.height; fondo.F = F; fondo.clave = clave; const b = fondo.getContext('2d'); b.scale(c.width / w, c.height / h);
     F.modos.forEach(([a, m], i) => { if (m === 'MANUAL') return; b.fillStyle = 'rgba(255,255,255,.045)'; b.fillRect(X(a), 0, X(F.modos[i + 1]?.[0] ?? F.dur) - X(a), h); });
@@ -99,7 +99,7 @@ function pintaAjustes() {
   a.innerHTML = `<h2>Vistas rápidas</h2><div class="rapidas">${Object.keys(VISTAS).map(k => `<button data-vista="${k}">${k}</button>`).join('')}</div>
     <h2>Paneles</h2>${Object.entries(PANELES).map(([k, p]) => `<div class="fila"><span>${p.n}</span>${seg('p:' + k, aj.izq.includes(k) ? 'izq' : aj.der.includes(k) ? 'der' : 'no', [['no', 'No'], ['izq', 'Izq.'], ['der', 'Der.']])}</div>`).join('')}<p>También puedes arrastrarlos por su título.</p>
     <h2>Gráficas</h2><div class="dos">${Object.entries(GRAFICAS).map(([k, g]) => `<label class="fila">${g.n}<input type="checkbox" data-g="${k}" ${aj.graf.includes(k) ? 'checked' : ''}></label>`).join('')}</div>
-    <h2>Estela en el mapa</h2><div class="fila">${seg('estela', aj.estela, [['auto', 'Automática'], ['corta', 'Corta'], ['completa', 'Completa'], ['no', 'No']])}</div><div class="fila"><span>Color</span>${seg('color', aj.color, [['liso', 'Liso'], ['vel', 'Velocidad'], ['alt', 'Altura']])}</div>${aj.color === 'liso' ? '' : '<p>De oscuro (poco) a claro (mucho).</p>'}<label class="fila">Cortina hasta el suelo<input type="checkbox" data-cortina ${aj.cortina ? 'checked' : ''}></label>
+    <h2>Mapa</h2><div class="fila">${seg('estela', aj.estela, [['auto', 'Automática'], ['corta', 'Corta'], ['completa', 'Completa'], ['no', 'No']])}</div><div class="fila"><span>Color</span>${seg('color', aj.color, [['liso', 'Liso'], ['vel', 'Velocidad'], ['alt', 'Altura']])}</div>${aj.color === 'liso' ? '' : '<p>De oscuro (poco) a claro (mucho).</p>'}<label class="fila">Cortina hasta el suelo<input type="checkbox" data-cortina ${aj.cortina ? 'checked' : ''}></label><label class="fila">Ampliar el avión cuando está lejos<input type="checkbox" data-ampliar ${aj.ampliar ? 'checked' : ''}></label><label class="fila">Nubes<input type="checkbox" data-nubes ${aj.nubes ? 'checked' : ''}></label><label class="fila">Relieve real del terreno<input type="checkbox" data-relieve ${aj.relieve ? 'checked' : ''}></label>
     <h2>Tu avión</h2><label class="fila">Batería útil, mAh<input type="number" data-num="capacidad" min="100" max="30000" value="${aj.capacidad}"></label><label class="fila">Celdas de la batería<input type="number" data-num="celdas" min="1" max="12" value="${aj.celdas}"></label><label class="fila">Flaps a tope, grados<input type="number" data-num="flapMax" min="5" max="90" value="${aj.flapMax}"></label><p>Hasta que midas y escribas los grados, se suponen 40°.</p>
     <h2>Restablecer</h2><button data-reset>Volver a la vista original</button>`; a.scrollTop = y;
 }
@@ -109,18 +109,33 @@ $('ajustes').onclick = e => {
   else if (n?.startsWith('p:')) { const f = `[data-n="${n}"] [data-v="${b.dataset.v}"]`; colocar(n.slice(2), b.dataset.v === 'no' ? null : b.dataset.v); $('ajustes').querySelector(f)?.focus(); return; } else if (n) aj[n] = b.dataset.v; else return;
   aplicar();
 };
-$('ajustes').onchange = e => { const d = e.target.dataset; if (d.g) aj.graf = e.target.checked ? Object.keys(GRAFICAS).filter(k => k === d.g || aj.graf.includes(k)) : aj.graf.filter(k => k !== d.g); else if ('cortina' in d) aj.cortina = e.target.checked; else if (d.num) { const v = +e.target.value; if (v >= +e.target.min && v <= +e.target.max) { aj[d.num] = v; if (d.num === 'flapMax') aj.flapMedido = true; if (d.num === 'celdas' && F) preparar(F, ficha); } } aplicar(); };
-function aplicar() { recordar(); escena.opciones(aj); montaPaneles(); montaGraficas(); pintaAjustes(); }
+$('ajustes').onchange = e => { const d = e.target.dataset; if (d.g) aj.graf = e.target.checked ? Object.keys(GRAFICAS).filter(k => k === d.g || aj.graf.includes(k)) : aj.graf.filter(k => k !== d.g); else if ('cortina' in d) aj.cortina = e.target.checked; else if ('relieve' in d) aj.relieve = e.target.checked; else if ('nubes' in d) aj.nubes = e.target.checked; else if ('ampliar' in d) aj.ampliar = e.target.checked; else if (d.num) { const v = +e.target.value; if (v >= +e.target.min && v <= +e.target.max) { aj[d.num] = v; if (d.num === 'flapMax') aj.flapMedido = true; if (d.num === 'celdas' && F) preparar(F, ficha); } } aplicar(); };
+function aplicar() { recordar(); escena.opciones(aj); marcaRelieve(); montaPaneles(); montaGraficas(); pintaAjustes(); }
 const abreAjustes = v => { $('ajustes').hidden = !v; $('personalizar').setAttribute('aria-expanded', v); if (v) pintaAjustes(); };
 $('personalizar').onclick = () => abreAjustes($('ajustes').hidden);
 document.addEventListener('pointerdown', e => { if (!$('ajustes').hidden && !e.target.closest('#ajustes,#personalizar')) abreAjustes(false); });
 
+/* ---------- pantalla completa: toda la web o solo el mapa ---------- */
+let pantalla = ''; const raiz = document.documentElement, nativa = () => document.fullscreenElement || document.webkitFullscreenElement;
+function ponPantalla(v) {
+  pantalla = v; $('control').classList.toggle('llena', v === 'todo'); $('control').classList.toggle('mapa', v === 'mapa'); abreAjustes(false);
+  for (const [id, k, n] of [['completa', 'todo', 'Pantalla completa'], ['mapaGrande', 'mapa', 'Mapa a pantalla completa (tecla F)']]) { const b = $(id), on = v === k, txt = on ? 'Salir de la pantalla completa (Esc)' : n; b.classList.toggle('dentro', on); b.setAttribute('aria-pressed', on); b.title = txt; b.setAttribute('aria-label', txt); }
+  medir();
+}
+async function cambiaPantalla(k) {
+  const v = pantalla === k ? '' : k; ponPantalla(v); // en el iPhone no existe la pantalla completa del navegador: se amplía dentro de la página
+  try { if (v && !nativa()) await (raiz.requestFullscreen?.() ?? raiz.webkitRequestFullscreen?.()); else if (!v && nativa()) await (document.exitFullscreen?.() ?? document.webkitExitFullscreen?.()); } catch {}
+}
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (!nativa() && pantalla) ponPantalla(''); });
+$('completa').onclick = () => cambiaPantalla('todo'); $('mapaGrande').onclick = () => cambiaPantalla('mapa');
+const marcaRelieve = () => { $('relieve').classList.toggle('on', aj.relieve); $('relieve').setAttribute('aria-pressed', aj.relieve); };
+$('relieve').onclick = () => { aj.relieve = !aj.relieve; aplicar(); };
+
 /* ---------- pintar ---------- */
-const PISTA = { seguir: 'Arrastra para girar, rueda para acercar', libre: 'Arrastra para girar, rueda para acercar', cenital: 'Norte arriba', suelo: 'Desde donde despegaste, con zoom', abordo: 'Lo que vería el piloto' };
 function pintar() {
   const s = muestra(t), m = modoEn(t), r = radioEn(t), x = { F, L, aj, t }; escena.pintar(s, t, aj);
   for (const c of ['izq', 'der']) for (const id of aj[c]) PANELES[id].pinta(montados[id], s, x);
-  pon($('modo'), m); pon($('radio'), r ? 'Radio OK' : 'Sin señal de radio'); $('radio').className = r ? '' : 'mal'; pon($('ahora'), reloj(t)); $('cursor').value = t; pon($('pista'), [PISTA[escena.modo], escena.modo === 'abordo' ? '' : 'avión ampliado', escena.credito].filter(Boolean).join(' · ')); dibujaBanda(); dibujaGraficas(s);
+  pon($('modo'), m); pon($('radio'), r ? 'Radio OK' : 'Sin señal de radio'); $('radio').className = r ? '' : 'mal'; pon($('ahora'), reloj(t)); $('cursor').value = t; pon($('credito'), escena.credito && '© ' + escena.credito); if (pantalla === 'mapa') pon($('resumen'), `${m}   ${es(s.alt)} m   ${es(s.vel)} km/h`); dibujaBanda(); dibujaGraficas(s);
 }
 function medir() { const v = $('vista'); escena?.tamano(v.clientWidth, v.clientHeight); tocar(); }
 new ResizeObserver(medir).observe($('vista')); new ResizeObserver(tocar).observe($('graficas'));
@@ -135,16 +150,21 @@ $('camaras').onclick = e => e.target.dataset.c && camara(e.target.dataset.c); $(
 for (const v of [.25, .5, 1, 2, 4, 8]) { const b = document.createElement('button'); b.textContent = `${String(v).replace('.', ',')}×`; b.className = v === 1 ? 'on' : ''; b.onclick = () => { ritmo = v; for (const x of $('ritmo').children) x.classList.toggle('on', x === b); }; $('ritmo').append(b); }
 $('eventos').onchange = e => { if (e.target.value) ir(+e.target.value); e.target.value = ''; e.target.blur(); };
 const roza = e => { const r = $('graficas').getBoundingClientRect(); ir((e.clientX - r.left - M) / (r.width - 2 * M) * F.dur); }; $('graficas').onpointerdown = e => { $('graficas').setPointerCapture(e.pointerId); roza(e); }; $('graficas').onpointermove = e => e.buttons && roza(e);
-addEventListener('keydown', e => { if (e.code === 'Escape') return abreAjustes(false); if (!F || $('control').hidden || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select,input:not(#cursor)')) return; if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) play(!andando); } if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); ir(t + (e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 5 : .2)); } });
-$('nombre').onchange = e => { const n = e.target.value.trim(); if (!n) return e.target.value = ficha.nombre; ficha.nombre = n; document.title = n; if (ficha.guardado) almacen.guardar(limpia(ficha)).catch(() => {}); }; $('nombre').onkeydown = e => e.key === 'Enter' && e.target.blur();
+addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('ajustes').hidden) abreAjustes(false); else if (pantalla) cambiaPantalla(pantalla); return; } if (!F || $('control').hidden || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select,input:not(#cursor)')) return; if (e.code === 'KeyF' && !e.repeat) cambiaPantalla('mapa'); if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) play(!andando); } if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); ir(t + (e.code === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 5 : .2)); } });
+// los vuelos de la carpeta del Mac no están en el almacén: sus nombres se guardan aparte
+const nombres = () => { try { return JSON.parse(localStorage.getItem('aviones-nombres')) || {}; } catch { return {}; } };
+async function renombra(fi, n) { fi.nombre = n; if (fi.local) localStorage.setItem('aviones-nombres', JSON.stringify({ ...nombres(), [fi.id]: n })); else if (fi.guardado) await almacen.guardar(limpia(fi)); }
+const regla = document.createElement('canvas').getContext('2d'), ajustaNombre = () => { regla.font = `600 15px ${TIPO}`; $('nombre').style.width = Math.max(60, regla.measureText($('nombre').value).width + 18) + 'px'; };
+$('nombre').oninput = ajustaNombre; $('nombre').onchange = async e => { const n = e.target.value.trim(); e.target.value = n || ficha.nombre; ajustaNombre(); if (!n) return; document.title = n; try { await renombra(ficha, n); } catch { $('fecha').textContent = 'no se ha podido guardar el nombre'; } };
+$('nombre').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.stopPropagation(); e.target.value = ficha.nombre; ajustaNombre(); e.target.blur(); } }; $('lapiz').onclick = () => { $('nombre').focus(); $('nombre').select(); };
 
 /* ---------- abrir, subir y guardar ---------- */
 const limpia = ({ guardado, local, ...f }) => f;
 const fecha = s => { const d = new Date(s); return isNaN(d) || d.getFullYear() > 2035 || d.getFullYear() < 2015 ? 'sin fecha del GPS' : d.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }); };
 function mostrar(f, fi) {
   try { escena ??= crearEscena($('gl'), LOCAL); } catch { throw Error('Tu navegador no puede mostrar gráficos 3D (WebGL). Prueba con otro.'); }
-  escena.alCambiar(tocar); preparar(f, fi); fondo = null; t = L.ini; $('portada').hidden = true; $('control').hidden = false; escena.opciones(aj); escena.cargar(F, L); camara(aj.camara); montaPaneles(); montaGraficas(); play(false);
-  $('nombre').value = fi.nombre; document.title = fi.nombre; $('fecha').textContent = fecha(F.inicio) + (L.volo ? '' : ' · en tierra') + (F.cerrado ? '' : ' · registro cortado'); $('cursor').max = F.dur; $('total').textContent = '/ ' + reloj(F.dur);
+  escena.alCambiar(tocar); preparar(f, fi); fondo = null; t = L.ini; $('portada').hidden = true; $('control').hidden = false; escena.opciones(aj); marcaRelieve(); escena.cargar(F, L); camara(aj.camara); montaPaneles(); montaGraficas(); play(false);
+  $('nombre').value = fi.nombre; ajustaNombre(); document.title = fi.nombre; $('fecha').textContent = fecha(F.inicio) + (L.volo ? '' : ' · en tierra') + (F.cerrado ? '' : ' · registro cortado'); $('cursor').max = F.dur; $('total').textContent = '/ ' + reloj(F.dur);
   $('eventos').innerHTML = '<option value="">un momento del vuelo</option>' + F.ev.map(([s, n]) => `<option value="${s}">${reloj(s, false)}  ${n}</option>`).join(''); scrollTo(0, 0); medir();
 }
 const crudo = f => { const D = {}; for (const k in f.d) if (!['vel', 'aire', 'gasP', 'flapP', 'palA', 'palE', 'dist'].includes(k)) D[k] = f.d[k]; const { mah, max, res, ev, batIni, voltMal, ...r } = f; return { ...r, d: D }; };
@@ -172,11 +192,13 @@ async function abrir(fi) {
 }
 const orden = f => fecha(f.inicio).startsWith('sin') ? '' : f.inicio; // los que no tienen fecha, al final
 async function portada() {
-  play(false); F = null; $('control').hidden = true; $('portada').hidden = false; abreAjustes(false); document.title = 'Vuelos'; escena?.cerrar(); const cont = $('lista'); let mios = [], mac = [];
+  play(false); if (pantalla) cambiaPantalla(pantalla); F = null; $('control').hidden = true; $('portada').hidden = false; abreAjustes(false); document.title = 'Vuelos'; escena?.cerrar(); const cont = $('lista'); let mios = [], mac = [];
   try { mios = (await almacen.fichas()).map(f => ({ ...f, guardado: true })).sort((a, b) => orden(b).localeCompare(orden(a))); } catch {}
-  if (LOCAL) try { mac = (await (await fetch('api/vuelos')).json()).filter(x => x.ok).map(x => ({ id: x.id, local: true, nombre: x.nombre || x.id.split('/')[1], pie: `${x.id.replace('/', ' · ')} · ${es(x.mb, 1)} MB`, bat: +(x.nombre.match(/batería (\d+)/)?.[1]) || undefined })); } catch {}
+  if (LOCAL) try { mac = (await (await fetch('api/vuelos')).json()).filter(x => x.ok).map(x => ({ id: x.id, local: true, nombre: nombres()[x.id] || x.nombre || x.id.split('/')[1], pie: `${x.id.replace('/', ' · ')} · ${es(x.mb, 1)} MB`, bat: +(x.nombre.match(/batería (\d+)/)?.[1]) || undefined })); } catch {}
   const una = f => { const d = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), p = document.createElement('span'), x = document.createElement('div'); d.className = f.local ? 'ficha sin' : 'ficha'; b.className = 'abrir'; n.textContent = f.nombre; p.textContent = f.pie || [fecha(f.inicio), f.aire ? `${reloj(f.aire, false)} min en el aire` : 'en tierra', f.aire ? `${es(f.alt)} m de altura` : '', f.aire ? `${es(f.dist)} m de distancia` : ''].filter(Boolean).join(' · ');
     b.innerHTML = `<svg viewBox="0 0 76 52" aria-hidden="true">${f.aire && /^[\d., -]+$/.test(f.mini || '') ? `<polyline points="${f.mini}" fill="none" stroke="#d9d9de" stroke-width="1.3" stroke-linejoin="round"/>` : ''}</svg>`; x.append(n, p); b.append(x); b.onclick = () => abrir(f); d.append(b);
+    const l = document.createElement('button'); l.className = 'ico renombrar'; l.title = 'Cambiar el nombre'; l.setAttribute('aria-label', `Cambiar el nombre de ${f.nombre}`); l.innerHTML = $('lapiz').innerHTML; d.append(l);
+    l.onclick = () => { const c = document.createElement('input'); c.className = 'escribe'; c.value = f.nombre; c.maxLength = 80; c.setAttribute('aria-label', 'Nombre del vuelo'); b.hidden = l.hidden = true; d.prepend(c); c.focus(); c.select(); let ya = false; const fin = async g => { if (ya) return; ya = true; const v = c.value.trim(); if (g && v && v !== f.nombre) try { await renombra(f, v); n.textContent = v; } catch { avisa('No se ha podido guardar el nombre.'); } c.remove(); b.hidden = l.hidden = false; }; c.onblur = () => fin(true); c.onkeydown = e => { if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); }; };
     if (!f.local) { const q = document.createElement('button'); q.className = 'quitar'; q.textContent = 'Borrar'; q.setAttribute('aria-label', `Borrar ${f.nombre}`); q.onclick = async () => { if (q.textContent === 'Borrar') { q.textContent = '¿Seguro?'; setTimeout(() => q.textContent = 'Borrar', 3000); return; } await almacen.borrar(f.id); portada(); }; d.append(q); } return d; };
   const grupo = (tit, l) => { if (!l.length) return []; const h = document.createElement('h2'); h.textContent = tit; return [h, ...l.map(una)]; }; cont.replaceChildren(...grupo('Guardados en este navegador', mios), ...grupo('En la carpeta caja_negra de este Mac', mac));
 }

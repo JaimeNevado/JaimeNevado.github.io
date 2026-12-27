@@ -28,16 +28,19 @@
 <div id="control" hidden>
   <header>
     <button id="volver" title="Ver todos los vuelos">Vuelos</button>
-    <div class="titulo"><input id="nombre" aria-label="Nombre del vuelo" spellcheck="false"><span id="fecha"></span></div>
+    <div class="titulo"><input id="nombre" aria-label="Nombre del vuelo" title="Haz clic para cambiar el nombre" spellcheck="false" autocomplete="off" maxlength="80"><button id="lapiz" class="ico" title="Cambiar el nombre" aria-label="Cambiar el nombre del vuelo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19 4 20Z"/></svg></button><span id="fecha"></span></div>
     <span id="radio"></span><span id="modo" class="modo"></span>
-    <button id="personalizar" aria-expanded="false" aria-controls="ajustes">Personalizar</button>
+    <button id="personalizar" aria-expanded="false" aria-controls="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.91-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.91l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.91 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg><span>Personalizar</span></button>
     <button data-subir>Subir vuelo</button>
+    <button id="completa" class="ico" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="abre" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="cierra" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
   </header>
   <aside id="izq" class="col" aria-label="Paneles de la izquierda"></aside>
   <div id="vista">
     <canvas id="gl"></canvas>
     <div class="camaras seg" id="camaras" role="group" aria-label="Cámara"><button data-c="seguir">Seguir</button><button data-c="libre">Libre</button><button data-c="cenital">Cenital</button><button data-c="suelo">Desde el suelo</button><button data-c="abordo">A bordo</button></div>
-    <div id="pista"></div>
+    <div class="esquina"><button id="relieve" title="Mostrar el terreno con su relieve real">Relieve</button><button id="mapaGrande" class="ico" title="Mapa a pantalla completa (tecla F)" aria-label="Mapa a pantalla completa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="abre" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="cierra" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button></div>
+    <div id="resumen" aria-hidden="true"></div>
+    <div id="credito"></div>
   </div>
   <aside id="der" class="col" aria-label="Paneles de la derecha"></aside>
   <footer>
