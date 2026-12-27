@@ -206,5 +206,5 @@ document.querySelectorAll('[data-subir]').forEach(b => b.onclick = () => $('arch
 const conArchivo = e => e.dataTransfer?.types.includes('Files'); let dentro = 0;
 addEventListener('dragenter', e => { if (conArchivo(e)) { dentro++; $('soltar').hidden = false; } }); addEventListener('dragleave', e => { if (conArchivo(e) && --dentro <= 0) { dentro = 0; $('soltar').hidden = true; } }); addEventListener('dragover', e => conArchivo(e) && e.preventDefault()); addEventListener('drop', e => { if (!conArchivo(e)) return; e.preventDefault(); dentro = 0; $('soltar').hidden = true; subir(e.dataTransfer.files); });
 
-window.vuelo = { ir, play, camara, subir, abrir, get t() { return t; }, get F() { return F; }, get aj() { return aj; } };
+window.vuelo = { get escena() { return escena; }, get L() { return L; }, ir, play, camara, subir, abrir, get t() { return t; }, get F() { return F; }, get aj() { return aj; } };
 requestAnimationFrame(bucle); portada();

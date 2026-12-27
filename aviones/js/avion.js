@@ -53,6 +53,13 @@ export function crearAvion() {
     const c = s.flapP < 1 ? base : new THREE.Color(flapColor(s.flapP)); mv.flapD.color.copy(c); mv.flapI.color.copy(c);
     const gira = s.motor > Math.max(1040, minmotor - 5); disco.visible = gira; helice.rotation.z = gira ? t * 37 : .5;
   };
+  // Puntos que pueden tocar el suelo: los más salientes de cada pieza en 500 direcciones. Se calculan una vez, sobre las formas reales.
+  let salientes = null; const DIR = Array.from({ length: 500 }, (_, i) => { const y = 1 - (2 * i + 1) / 500, a = i * 2.399963, q = Math.sqrt(1 - y * y); return [q * Math.cos(a), y, q * Math.sin(a)]; });
+  g.contacto = () => salientes ??= (() => { const l = []; g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, m = new Map; for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; m.set(v.map(q => Math.round(q * 400)).join(), v); }
+    const vs = [...m.values()], ya = new Set; for (const [a, b, c] of DIR) { let x = -1e9, k = 0; for (let i = 0; i < vs.length; i++) { const v = vs[i], d = v[0] * a + v[1] * b + v[2] * c; if (d > x) { x = d; k = i; } } ya.add(k); } l.push({ o, p: [...ya].map(k => V(...vs[k])) }); }); return l; })();
+  g.toca = o => o === disco ? disco.visible : !(disco.visible && helice.children.includes(o) && o !== cono); // girando cuenta el círculo entero; parada, las palas
+  // apoyos de las tres ruedas: principal izquierda, principal derecha y cola
+  g.ruedas = [P(-146, -161.5, 556), P(146, -161.5, 556), P(0, -32.5, 1306)];
   return g;
 }
 export function luces(s) { s.add(new THREE.HemisphereLight(0xe6eef8, 0xb9b2a4, 1.75)); const d = new THREE.DirectionalLight(0xfff6e8, 2.0); d.position.set(-4, 8, 3); s.add(d); return d; }
